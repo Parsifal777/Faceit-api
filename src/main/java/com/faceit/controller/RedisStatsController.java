@@ -1,37 +1,37 @@
 package com.faceit.controller;
 
+import com.faceit.api.RedisStatsApi;
 import com.faceit.service.RedisStatsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/redis-stats")
 @RequiredArgsConstructor
-public class RedisStatsController {
+public class RedisStatsController implements RedisStatsApi {
 
     private final RedisStatsService redisStatsService;
 
-    @GetMapping("/team/{teamId}")
-    public ResponseEntity<Map<String, Object>> getTeamStats(@PathVariable Integer teamId) {
+    @Override
+    public ResponseEntity<Map<String, Object>> getTeamStats(Integer teamId) {
         return ResponseEntity.ok(redisStatsService.getAllTeamStats(teamId));
     }
 
-    @GetMapping("/player/{playerId}")
-    public ResponseEntity<Map<String, Object>> getPlayerStats(@PathVariable Integer playerId) {
+    @Override
+    public ResponseEntity<Map<String, Object>> getPlayerStats(Integer playerId) {
         return ResponseEntity.ok(redisStatsService.getAllPlayerStats(playerId));
     }
 
-    @DeleteMapping("/team/{teamId}")
-    public ResponseEntity<Void> clearTeamStats(@PathVariable Integer teamId) {
+    @Override
+    public ResponseEntity<Void> clearTeamStats(Integer teamId) {
         redisStatsService.clearTeamStats(teamId);
         return ResponseEntity.noContent().build();
     }
 
-    @DeleteMapping("/player/{playerId}")
-    public ResponseEntity<Void> clearPlayerStats(@PathVariable Integer playerId) {
+    @Override
+    public ResponseEntity<Void> clearPlayerStats(Integer playerId) {
         redisStatsService.clearPlayerStats(playerId);
         return ResponseEntity.noContent().build();
     }
