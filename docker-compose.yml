@@ -1,0 +1,83 @@
+name: faceit-api
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: faceit-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-faceit}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      # Локаль не нужна, но убирает спам в логах при разных ОС
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Схемой управляет Liquibase при старте приложения (см. src/main/resources/db/changelog)
+      # Раскомментируй, если нужно выполнять свой SQL при первом создании тома:
+      # - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-faceit}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    networks:
+      - faceit-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: faceit-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60 1000"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    networks:
+      - faceit-net
+
+  # Приложение поднимается только профилем "full":
+  #   docker compose --profile full up --build
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: faceit-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:${POSTGRES_INTERNAL_PORT:-5432}/${POSTGRES_DB:-faceit}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SERVER_PORT: ${APP_PORT:-8081}
+      JPA_DDL_AUTO: ${JPA_DDL_AUTO:-update}
+    ports:
+      - "${APP_PORT:-8081}:8081"
+    profiles:
+      - full
+    networks:
+      - faceit-net
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  faceit-net:
+    driver: bridge

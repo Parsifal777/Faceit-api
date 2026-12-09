@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-team
+      author: faceit-api
+      changes:
+        - createTable:
+            tableName: team
+            columns:
+              - column:
+                  name: team_id
+                  type: serial
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            tableName: team
+            column: name
+            unique: false

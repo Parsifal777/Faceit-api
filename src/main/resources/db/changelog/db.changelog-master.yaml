@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - logicalFilePath: db/changelog/db.changelog-master.yaml
+  - include:
+      file: db/changelog/changes/001-team.yaml
+  - include:
+      file: db/changelog/changes/002-player.yaml
+  - include:
+      file: db/changelog/changes/003-match.yaml
+  - include:
+      file: db/changelog/changes/004-statistics.yaml
+  - include:
+      file: db/changelog/changes/005-seed-demo-data.yaml
